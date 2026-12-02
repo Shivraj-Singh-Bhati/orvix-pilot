@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORVIX — Campus CCTV Alerting · Pilot</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-row" style="margin: 0">
+        <span class="brand-dot"></span>
+        <span class="brand-title">ORVIX — Campus CCTV Alerting · Pilot</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="monitor">Live Monitor</button>
+        <button class="tab-btn" data-tab="issues">Issues <span id="tab-issues-badge" class="pill pill-danger hidden" style="padding:1px 6px; font-size:0.7rem">0</span></button>
+        <button class="tab-btn" data-tab="rules">Rules &amp; Zones</button>
+        <button class="tab-btn" data-tab="cameras">Cameras</button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <span id="schedule-mode-pill" class="pill pill-info hidden">Demo Mode: Schedule Ignored</span>
+      <span id="ist-clock" class="pill">IST --:--:--</span>
+      <span id="ws-status" class="pill pill-warn">WS: Connecting</span>
+      <span id="user-pill" class="pill">--</span>
+      <button id="logout-btn" class="btn btn-sm">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Cameras Online</div>
+        <div id="stat-cams" class="stat-val">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">New Alerts</div>
+        <div id="stat-new-alerts" class="stat-val" style="color: #fca5a5">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Acknowledged</div>
+        <div id="stat-ack-alerts" class="stat-val" style="color: #fcd34d">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open Issues</div>
+        <div id="stat-open-issues" class="stat-val" style="color: #7dd3fc">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Rules</div>
+        <div id="stat-rules" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cooldown</div>
+        <div id="stat-cooldown" class="stat-val">300s</div>
+      </div>
+    </section>
+
+    <!-- TAB: LIVE MONITOR -->
+    <section id="tab-monitor" class="tab-panel">
+      <div class="monitor-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Live Camera Feeds</h2>
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer">
+              <input id="overlay-toggle" type="checkbox" checked style="width:auto; margin:0" />
+              <span>AI Detection &amp; Zone Overlay</span>
+            </label>
+          </div>
+          <div id="cameras-grid" class="cameras-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Live Alerts</h2>
+            <div style="display:flex; gap:8px; align-items:center">
+              <select id="alert-filter-status" style="width:auto; margin:0; padding:5px 8px; font-size:0.8rem">
+                <option value="">All statuses</option>
+                <option value="new">New</option>
+                <option value="acknowledged">Acknowledged</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+          <div id="alerts-list" class="alerts-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ISSUES -->
+    <section id="tab-issues" class="tab-panel hidden">
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Reported Issues</h2>
+            <select id="issue-filter-status" style="width:auto; margin:0; padding:5px 8px; font-size:0.8rem">
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          <div id="issues-list" class="alerts-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Generate / Report Issue</h2>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); margin-top:0">
+            Viewers and operators can raise campus CCTV issues here. Admins review and resolve them live.
+          </p>
+          <div id="issue-form-err" class="error-box hidden"></div>
+          <div id="issue-form-ok" class="success-box hidden"></div>
+          <form id="issue-form">
+            <label for="issue-title">Issue Title</label>
+            <input id="issue-title" required minlength="2" placeholder="e.g. Person loitering near North Gate" />
+
+            <div class="form-row-2">
+              <div>
+                <label for="issue-category">Category</label>
+                <select id="issue-category">
+                  <option value="suspicious_activity">Suspicious Activity</option>
+                  <option value="trespass">Restricted Zone Trespass</option>
+                  <option value="camera_offline">Camera Offline / Blurry</option>
+                  <option value="obstruction">View Obstructed</option>
+                  <option value="false_positive">False Positive Alert</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="issue-severity">Severity</label>
+                <select id="issue-severity">
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="issue-camera">Camera (Optional)</label>
+                <select id="issue-camera"></select>
+              </div>
+              <div>
+                <label for="issue-alert-id">Linked Alert # (Optional)</label>
+                <input id="issue-alert-id" type="number" min="1" placeholder="e.g. 1" />
+              </div>
+            </div>
+
+            <label for="issue-desc">Description / Details</label>
+            <textarea id="issue-desc" rows="3" placeholder="Describe what you observed on the feed..."></textarea>
+
+            <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; cursor:pointer; color:var(--text)">
+              <input id="issue-attach-snap" type="checkbox" checked style="width:auto; margin:0" />
+              <span>Attach current live camera snapshot</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary" style="width:100%">Submit Issue</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RULES & ZONES -->
+    <section id="tab-rules" class="tab-panel hidden">
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Zone &amp; Schedule Rules</h2>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Camera</th>
+                  <th>Schedule (IST)</th>
+                  <th>Dwell</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th class="admin-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rules-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel admin-only">
+          <div class="panel-head">
+            <h2>Create Restricted Zone Rule</h2>
+            <button id="refresh-snap-btn" type="button" class="btn btn-sm">Refresh Frame</button>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); margin-top:0">
+            Click points on the camera snapshot to define the restricted polygon (minimum 3 points).
+          </p>
+          <div class="canvas-wrap">
+            <canvas id="zone-canvas" width="640" height="360"></canvas>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center; flex-wrap:wrap">
+            <button id="undo-point-btn" type="button" class="btn btn-sm">Undo Point</button>
+            <button id="clear-zone-btn" type="button" class="btn btn-sm">Clear Zone</button>
+            <span id="zone-point-count" style="font-size:0.8rem; color:var(--muted)">0 points</span>
+          </div>
+
+          <div id="rule-form-err" class="error-box hidden"></div>
+          <form id="rule-form">
+            <label for="rule-name">Rule Name</label>
+            <input id="rule-name" required placeholder="e.g. Library Rear Gate After-Hours" />
+
+            <label for="rule-camera">Camera</label>
+            <select id="rule-camera" required></select>
+
+            <div class="form-row-2">
+              <div>
+                <label for="rule-start">Start Time (IST HH:MM)</label>
+                <input id="rule-start" value="22:00" pattern="^([01]\d|2[0-3]):([0-5]\d)$" required />
+              </div>
+              <div>
+                <label for="rule-end">End Time (IST HH:MM)</label>
+                <input id="rule-end" value="06:00" pattern="^([01]\d|2[0-3]):([0-5]\d)$" required />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="rule-dwell">Min Dwell (seconds)</label>
+                <input id="rule-dwell" type="number" step="0.5" min="0" value="3" required />
+              </div>
+              <div>
+                <label for="rule-severity">Severity</label>
+                <select id="rule-severity">
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%">Save Rule</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CAMERAS -->
+    <section id="tab-cameras" class="tab-panel hidden">
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Camera Registry &amp; Stream Health</h2>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Camera</th>
+                  <th>Source</th>
+                  <th>Health</th>
+                  <th>FPS / Res</th>
+                  <th>AI FPS</th>
+                  <th>Reconnects / Error</th>
+                  <th class="admin-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="cameras-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel admin-only">
+          <div class="panel-head">
+            <h2>Add Camera</h2>
+          </div>
+          <div id="cam-form-err" class="error-box hidden"></div>
+          <form id="camera-form">
+            <label for="cam-name">Camera Name</label>
+            <input id="cam-name" required placeholder="e.g. Hostel Block B Entry" />
+
+            <label for="cam-location">Location</label>
+            <input id="cam-location" placeholder="e.g. East Gate" />
+
+            <label for="cam-url">Stream URL or Local Video Path (stored Fernet-encrypted)</label>
+            <input id="cam-url" required placeholder="rtsp://user:pass@192.168.1.50:554/stream1 or data/vtest.avi" />
+
+            <label for="cam-ai-fps">AI FPS (1–10)</label>
+            <input id="cam-ai-fps" type="number" min="1" max="10" value="5" required />
+
+            <button type="submit" class="btn btn-primary" style="width:100%">Add Camera</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alert Detail / Evidence Modal -->
+  <div id="alert-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="modal-title">Alert Evidence</h2>
+        <button id="modal-close-btn" class="btn btn-sm">Close</button>
+      </div>
+      <div id="modal-meta" style="font-size:0.84rem; color:var(--muted)"></div>
+      <div class="modal-media">
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px">Annotated Snapshot</div>
+          <img id="modal-snapshot" alt="Alert snapshot" />
+        </div>
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px">Evidence Clip</div>
+          <video id="modal-video" controls playsinline></video>
+          <div id="modal-clip-status" style="font-size:0.8rem; color:var(--muted); margin-top:6px"></div>
+        </div>
+      </div>
+      <div id="modal-actions" class="operator-only" style="margin-top:10px">
+        <label for="modal-notes">Operator Notes</label>
+        <input id="modal-notes" placeholder="Optional incident note..." />
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button id="modal-ack-btn" class="btn btn-primary btn-sm">Acknowledge</button>
+          <button id="modal-res-btn" class="btn btn-sm">Resolve</button>
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; justify-content:flex-end">
+        <button id="modal-flag-issue-btn" type="button" class="btn btn-sm">Report Issue on This Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

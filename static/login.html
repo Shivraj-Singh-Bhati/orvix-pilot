@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login · ORVIX — Campus CCTV Alerting · Pilot</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="brand-row">
+      <span class="brand-dot"></span>
+      <span class="brand-title">ORVIX — Campus CCTV Alerting · Pilot</span>
+    </div>
+    <p class="login-sub">Sign in to access live CCTV analytics, zone rules, and incident evidence.</p>
+
+    <div id="login-error" class="error-box hidden"></div>
+
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required />
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+      <button type="submit" class="btn btn-primary" style="width: 100%">Sign In</button>
+    </form>
+
+    <div class="demo-creds">
+      <div>Pilot test accounts (click to fill):</div>
+      <div class="cred-pills">
+        <button type="button" class="btn btn-sm" data-u="admin" data-p="admin123">admin (Admin)</button>
+        <button type="button" class="btn btn-sm" data-u="operator" data-p="operator123">operator (Operator)</button>
+        <button type="button" class="btn btn-sm" data-u="viewer" data-p="viewer123">viewer (Viewer)</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("login-form");
+    const errBox = document.getElementById("login-error");
+    const uInput = document.getElementById("username");
+    const pInput = document.getElementById("password");
+
+    document.querySelectorAll("[data-u]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uInput.value = btn.dataset.u;
+        pInput.value = btn.dataset.p;
+      });
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("hidden");
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: uInput.value.trim(),
+            password: pInput.value,
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.detail || "Login failed");
+        }
+        window.location.href = "/";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
